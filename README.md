@@ -1,18 +1,24 @@
-# Azure Virtual Network Deployment via PowerShell
+# Azure Virtual Network Setup with PowerShell
 
-Provisioning a production-grade VNet topology using Azure Cloud Shell — no portal clicks required.
-
----
-
-## Lab Objectives
-
-- Deploy a Virtual Network with a /16 address space
-- Create and associate a Network Security Group
-- Configure a primary and secondary subnet within the VNet
+Learn how to build an Azure Virtual Network from scratch using PowerShell in Azure Cloud Shell — no portal clicking required.
 
 ---
 
-## Architecture Overview
+## 📹 Video Walkthrough
+
+▶️ [Watch on Loom](https://your-loom-link-here.com)
+
+> Replace the link above with your actual Loom URL after recording.
+
+---
+
+## Architecture
+
+> *(Paste the architecture diagram image here — export it as a PNG and drag it into your GitHub repo, then reference it like this:)*
+
+```
+![Azure VNet Architecture](./diagram.png)
+```
 
 ```
 Azure Subscription
@@ -23,28 +29,31 @@ Azure Subscription
     └── Network Security Group
 ```
 
-> All resources are deployed programmatically via PowerShell cmdlets in Azure Cloud Shell, bypassing the portal UI entirely.
+---
+
+## What We're Building
+
+- A Virtual Network with a /16 address space
+- A Network Security Group (NSG)
+- A primary and a secondary subnet, both protected by the NSG
 
 ---
 
-## Prerequisites
+## Before You Start
 
 - An active Azure subscription
-- Access to Azure Cloud Shell (PowerShell mode)
-- A storage account and file share provisioned for Cloud Shell persistence
+- Azure Cloud Shell open in PowerShell mode
 
-> **Cloud Shell setup:** On first launch, navigate to **Advanced Settings** in the Cloud Shell initialization prompt and create a new storage account and file share. This is required for Cloud Shell to persist sessions.
+> **First time using Cloud Shell?** When it opens, click **Advanced Settings** and create a new storage account and file share. Azure needs this to save your session.
 
 ---
 
-## Deployment Walkthrough
+## Step 1 — Create the Virtual Network
 
-### 1. Create the Virtual Network
-
-PowerShell hashtables are used throughout this lab to cleanly separate parameter definitions from cmdlet execution. A hashtable stores key-value pairs in an `@{ }` block, which is then splatted into a cmdlet using the `@variableName` syntax — keeping the code readable and easy to modify.
+We use a hashtable to group all the settings together before running the command. Think of it as filling out a form first, then hitting submit.
 
 ```powershell
-# Define VNet parameters
+# Set the VNet settings
 $vnet = @{
     Name              = 'Lab-VNet'
     ResourceGroupName = 'Lab-RG'
@@ -52,114 +61,112 @@ $vnet = @{
     AddressPrefix     = '10.0.0.0/16'
 }
 
-# Provision the VNet and capture the object for later use
+# Create the VNet and save it to a variable for later
 $EVvnet = New-AzVirtualNetwork @vnet
 ```
 
-Capturing the output in `$EVvnet` is intentional — this object reference is needed when attaching subnets in a later step.
+We save the result in `$EVvnet` because we'll need to reference it when adding subnets.
 
 ---
 
-### 2. Create and Associate the Network Security Group
+## Step 2 — Create the Network Security Group
 
-The NSG is created using the same hashtable pattern. At this stage the NSG has no inbound or outbound rules defined — it acts as a policy container that will be associated to subnets.
+Same approach — define the settings first, then create it.
 
 ```powershell
-# Define NSG parameters
+# Set the NSG settings
 $nsg = @{
     Name              = 'Lab-NSG'
     ResourceGroupName = 'Lab-RG'
     Location          = 'EastUS'
 }
 
-# Provision the NSG
+# Create the NSG
 $EVnsg = New-AzNetworkSecurityGroup @nsg
 ```
 
 ---
 
-### 3. Configure Primary and Secondary Subnets
+## Step 3 — Add the Subnets
 
-Subnet creation introduces an important distinction between PowerShell Az module cmdlet prefixes:
+Here's something that tripped me up at first — why do we use `Add-` instead of `New-`?
 
-| Prefix | Behavior |
-|--------|----------|
-| `New-` | Creates a standalone resource that doesn't yet exist in Azure |
-| `Add-` | Appends a configuration to an existing resource object |
-| `Set-` | Pushes an updated object state from memory into Azure |
+| Command prefix | When to use it |
+|----------------|----------------|
+| `New-` | Creating something that doesn't exist yet |
+| `Add-` | Adding something onto a resource that already exists |
+| `Set-` | Saving your changes to Azure |
 
-Because the VNet already exists, subnets are appended to its configuration using `Add-AzVirtualNetworkSubnetConfig` rather than `New-`. This stages the changes in memory without immediately modifying the live environment.
+The VNet already exists, so we're *adding* subnets onto it — not creating them from scratch.
 
 ```powershell
-# Define subnet parameters
+# Define the two subnets
 $subnet1 = @{
-    Name             = 'Primary-Subnet'
-    VirtualNetwork   = $EVvnet
-    AddressPrefix    = '10.0.1.0/24'
+    Name                 = 'Primary-Subnet'
+    VirtualNetwork       = $EVvnet
+    AddressPrefix        = '10.0.1.0/24'
     NetworkSecurityGroup = $EVnsg
 }
 
 $subnet2 = @{
-    Name             = 'Secondary-Subnet'
-    VirtualNetwork   = $EVvnet
-    AddressPrefix    = '10.0.2.0/24'
+    Name                 = 'Secondary-Subnet'
+    VirtualNetwork       = $EVvnet
+    AddressPrefix        = '10.0.2.0/24'
     NetworkSecurityGroup = $EVnsg
 }
 
-# Stage subnet configs against the VNet object in memory
+# Stage the subnet configs (not live yet)
 $SubnetConfig1 = Add-AzVirtualNetworkSubnetConfig @subnet1
 $SubnetConfig2 = Add-AzVirtualNetworkSubnetConfig @subnet2
 ```
 
 ---
 
-### 4. Commit Changes to Production
+## Step 4 — Push the Changes to Azure
 
-The staged subnet configurations exist only in the local `$EVvnet` object at this point. The pipeline below pushes the updated state into Azure:
+At this point the subnets only exist in memory. This command saves everything to Azure:
 
 ```powershell
 $EVvnet | Set-AzVirtualNetwork
 ```
 
-**Why this two-phase approach matters:** Staging changes before committing them mirrors the workflow used in tools like Cisco FMC, where a policy is authored, reviewed, and then explicitly deployed — reducing the risk of pushing a misconfiguration directly to a live environment. Make the mistake in memory, not in production.
+This two-step process — stage first, save second — is intentional. It gives you a chance to review before anything goes live. Same idea as Terraform's `plan` before `apply`, or Cisco FMC where you save a policy before you deploy it.
 
 ---
 
-### 5. Verify in the Azure Portal
+## Step 5 — Verify in the Portal
 
-Navigate to **Resource Groups → Lab-RG** and confirm:
+Go to **Resource Groups → Lab-RG** and confirm:
 
-- `Lab-VNet` is present with address space `10.0.0.0/16`
-- `Lab-NSG` is listed and associated with both subnets
-- Both `Primary-Subnet` and `Secondary-Subnet` appear under the VNet's subnet blade
+- `Lab-VNet` shows address space `10.0.0.0/16`
+- `Lab-NSG` is associated with both subnets
+- Both subnets appear under the VNet
 
 ---
 
-### 6. Cleanup
+## Cleanup
 
 ```powershell
-Remove-AzVirtualNetwork        -Name 'Lab-VNet' -ResourceGroupName 'Lab-RG' -Force
-Remove-AzNetworkSecurityGroup  -Name 'Lab-NSG'  -ResourceGroupName 'Lab-RG' -Force
+Remove-AzVirtualNetwork       -Name 'Lab-VNet' -ResourceGroupName 'Lab-RG' -Force
+Remove-AzNetworkSecurityGroup -Name 'Lab-NSG'  -ResourceGroupName 'Lab-RG' -Force
 ```
 
 ---
 
-## Key Takeaways
+## What I Learned
 
-**Hashtable splatting** decouples parameter definition from cmdlet invocation, making PowerShell scripts far easier to read, reuse, and maintain than long single-line commands.
-
-**`New-` vs `Add-` vs `Set-`** is not just syntax — it reflects the underlying Azure resource model. Understanding when a resource is standalone vs. a child configuration determines which prefix to reach for.
-
-**Staged commits give you a review gate.** The `Add-` → `Set-` pattern is the PowerShell equivalent of a Terraform `plan` before `apply` — you control exactly when changes land in production.
+- **Hashtable splatting** keeps PowerShell commands clean and easy to read
+- **`New-` vs `Add-` vs `Set-`** each serve a different purpose depending on whether the resource exists yet
+- Staging changes before saving them gives you more control — make the mistake in memory, not in production
 
 ---
 
 ## Resources
 
-- [Az.Network PowerShell module reference](https://learn.microsoft.com/en-us/powershell/module/az.network/)
-- [Azure VNet documentation](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview)
+- [Az.Network PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/az.network/)
+- [Azure Virtual Network docs](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview)
 - [Network Security Groups overview](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview)
 
 ---
 
-*Lab environment: Azure Cloud Shell · PowerShell · Az module*
+*Tools used: Azure Cloud Shell · PowerShell · Az module*
