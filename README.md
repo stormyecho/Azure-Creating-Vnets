@@ -4,29 +4,6 @@ Learn how to build an Azure Virtual Network from scratch using PowerShell in Azu
 
 ---
 
-## 📹 Video Walkthrough
-
-▶️ [Watch on Loom](https://your-loom-link-here.com)
-
-> Replace the link above with your actual Loom URL after recording.
-
----
-
-## Architecture
-
-> *(Paste the architecture diagram image here — export it as a PNG and drag it into your GitHub repo, then reference it like this:)*
-
-```
-![Azure VNet Architecture](./diagram.png)
-```
-
-```
-Azure Subscription
-└── Resource Group (East US)
-    ├── Virtual Network — 10.0.0.0/16
-    │   ├── Primary Subnet   — 10.0.1.0/24  ← NSG attached
-    │   └── Secondary Subnet — 10.0.2.0/24  ← NSG attached
-    └── Network Security Group
 ```
 
 ---
