@@ -2,19 +2,11 @@
 
 Learn how to build an Azure Virtual Network from scratch using PowerShell in Azure Cloud Shell — no portal clicking required.
 
----
-
-```
-
----
-
 ## What We're Building
 
 - A Virtual Network with a /16 address space
 - A Network Security Group (NSG)
 - A primary and a secondary subnet, both protected by the NSG
-
----
 
 ## Before You Start
 
@@ -22,8 +14,7 @@ Learn how to build an Azure Virtual Network from scratch using PowerShell in Azu
 - Azure Cloud Shell open in PowerShell mode
 
 > **First time using Cloud Shell?** When it opens, click **Advanced Settings** and create a new storage account and file share. Azure needs this to save your session.
-
----
+<img width="795" height="265" alt="Screenshot 2026-07-01 at 18 11 47" src="https://github.com/user-attachments/assets/aaea3e73-f9f2-45ce-acc1-c8e805ee9f0d" />
 
 ## Step 1 — Create the Virtual Network
 
@@ -37,14 +28,14 @@ $vnet = @{
     Location          = 'EastUS'
     AddressPrefix     = '10.0.0.0/16'
 }
+```
 
 # Create the VNet and save it to a variable for later
+```powershell
 $EVvnet = New-AzVirtualNetwork @vnet
 ```
 
 We save the result in `$EVvnet` because we'll need to reference it when adding subnets.
-
----
 
 ## Step 2 — Create the Network Security Group
 
@@ -57,12 +48,12 @@ $nsg = @{
     ResourceGroupName = 'Lab-RG'
     Location          = 'EastUS'
 }
-
-# Create the NSG
-$EVnsg = New-AzNetworkSecurityGroup @nsg
 ```
 
----
+# Create the NSG
+```powershell
+$EVnsg = New-AzNetworkSecurityGroup @nsg
+```
 
 ## Step 3 — Add the Subnets
 
@@ -91,13 +82,13 @@ $subnet2 = @{
     AddressPrefix        = '10.0.2.0/24'
     NetworkSecurityGroup = $EVnsg
 }
+```
 
 # Stage the subnet configs (not live yet)
+```powershell
 $SubnetConfig1 = Add-AzVirtualNetworkSubnetConfig @subnet1
 $SubnetConfig2 = Add-AzVirtualNetworkSubnetConfig @subnet2
 ```
-
----
 
 ## Step 4 — Push the Changes to Azure
 
@@ -109,8 +100,6 @@ $EVvnet | Set-AzVirtualNetwork
 
 This two-step process — stage first, save second — is intentional. It gives you a chance to review before anything goes live. Same idea as Terraform's `plan` before `apply`, or Cisco FMC where you save a policy before you deploy it.
 
----
-
 ## Step 5 — Verify in the Portal
 
 Go to **Resource Groups → Lab-RG** and confirm:
@@ -119,7 +108,6 @@ Go to **Resource Groups → Lab-RG** and confirm:
 - `Lab-NSG` is associated with both subnets
 - Both subnets appear under the VNet
 
----
 
 ## Cleanup
 
@@ -128,15 +116,12 @@ Remove-AzVirtualNetwork       -Name 'Lab-VNet' -ResourceGroupName 'Lab-RG' -Forc
 Remove-AzNetworkSecurityGroup -Name 'Lab-NSG'  -ResourceGroupName 'Lab-RG' -Force
 ```
 
----
-
 ## What I Learned
 
 - **Hashtable splatting** keeps PowerShell commands clean and easy to read
 - **`New-` vs `Add-` vs `Set-`** each serve a different purpose depending on whether the resource exists yet
 - Staging changes before saving them gives you more control — make the mistake in memory, not in production
 
----
 
 ## Resources
 
@@ -144,6 +129,6 @@ Remove-AzNetworkSecurityGroup -Name 'Lab-NSG'  -ResourceGroupName 'Lab-RG' -Forc
 - [Azure Virtual Network docs](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-overview)
 - [Network Security Groups overview](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview)
 
----
+
 
 *Tools used: Azure Cloud Shell · PowerShell · Az module*
